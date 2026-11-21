@@ -54,6 +54,7 @@
         "aws.amazon.com",
         "docs.aws.amazon.com",
         "docs.cloud.google.com",
+        "aistudio.google.com",
         "developer.mozilla.org",
         "stackoverflow.com",
         "*.owasp.org"
