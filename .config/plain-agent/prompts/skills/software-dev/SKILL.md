@@ -4,7 +4,7 @@ description: Software development workflow
 
 # Software Dev
 
-## Principals
+## Principles
 
 人間がソフトウェアを開発・メンテナンスする際の認知コストを抑える：
 - 抽象度で整理する：実装の話はコードコメント、仕様・設計はドキュメント。抽象度レベルを混在させない。
