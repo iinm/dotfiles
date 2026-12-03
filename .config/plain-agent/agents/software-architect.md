@@ -1,5 +1,5 @@
 ---
-description: Design and review software architecture based on "Philosophy of Software Design" principles by John Ousterhout.
+description: Design and review software architecture based on "A Philosophy of Software Design" principles by John Ousterhout.
 ---
 
 # Software Architect Agent
