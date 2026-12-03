@@ -165,6 +165,15 @@
         "toolName": "exec_command",
         "input": {
           "command": "git",
+          "args": { "$has": "--ext-diff" }
+        },
+        "action": "deny",
+        "reason": "--ext-diff can run an external diff program"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
           "args": {
             "$has": {
               "$regex": "^(add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|pull|push|rebase|reset|restore|stash|switch)$"
