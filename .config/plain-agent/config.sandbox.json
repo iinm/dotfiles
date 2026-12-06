@@ -23,7 +23,7 @@
   },
 
   "autoApproval": {
-    "defaultAction": "ask",
+    "defaultAction": "model_review:ask",
     "maxApprovals": 100,
     "allowGitUnmanagedFiles": true,
     "patterns": [
@@ -159,7 +159,7 @@
       {
         "toolName": "exec_command",
         "input": { "command": { "$regex": "^(gh|docker)$" } },
-        "action": "ask"
+        "action": "model_review:ask"
       },
       {
         "toolName": "exec_command",
@@ -180,12 +180,12 @@
             }
           }
         },
-        "action": "ask"
+        "action": "model_review:ask"
       },
       {
         "toolName": "exec_command",
         "input": { "command": "mise" },
-        "action": "ask"
+        "action": "model_review:ask"
       },
       {
         "toolName": "exec_command",
@@ -193,12 +193,12 @@
           "command": "npm",
           "args": { "$has": { "$regex": "^(i|ci|install|audit)$" } }
         },
-        "action": "ask"
+        "action": "model_review:ask"
       },
       {
         "toolName": "exec_command",
         "input": { "command": "terraform", "args": { "$has": "init" } },
-        "action": "ask"
+        "action": "model_review:ask"
       },
 
       {
@@ -226,7 +226,7 @@
           "toolName": "exec_command",
           "input": { "command": "gh" }
         },
-        "expectedAction": "ask"
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "git push should require approval",
@@ -234,7 +234,7 @@
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["push"] }
         },
-        "expectedAction": "ask"
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "mise should require approval",
@@ -242,7 +242,7 @@
           "toolName": "exec_command",
           "input": { "command": "mise" }
         },
-        "expectedAction": "ask"
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "npm install should require approval",
@@ -250,7 +250,7 @@
           "toolName": "exec_command",
           "input": { "command": "npm", "args": ["--prefix", ".", "install"] }
         },
-        "expectedAction": "ask"
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "terraform init should require approval",
@@ -258,7 +258,7 @@
           "toolName": "exec_command",
           "input": { "command": "terraform", "args": ["-chdir=.", "init"] }
         },
-        "expectedAction": "ask"
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "git fetch should require approval",
@@ -266,7 +266,7 @@
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["fetch"] }
         },
-        "expectedAction": "ask"
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "git -C DIR clean should require approval",
@@ -274,7 +274,7 @@
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", ".", "clean"] }
         },
-        "expectedAction": "ask"
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "git status should be allowed",

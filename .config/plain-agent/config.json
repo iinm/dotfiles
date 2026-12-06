@@ -63,7 +63,7 @@
   },
 
   "autoApproval": {
-    "defaultAction": "ask",
+    "defaultAction": "model_review:ask",
     "maxApprovals": 100,
     "allowedPaths": [
       { "$env": "PLAIN_AGENT_SKILLS_DIR" },
