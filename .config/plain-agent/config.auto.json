@@ -1,0 +1,22 @@
+{
+  "autoApproval": {
+    "defaultAction": "model_review:auto",
+    "maxApprovals": 100,
+    "allowGitUnmanagedFiles": true,
+    "allowedPaths": [
+      { "$env": "PLAIN_AGENT_SKILLS_DIR" },
+      { "$env": "PLAIN_AGENT_SKILLS_REAL_DIR" }
+    ],
+
+    "patterns": [
+      {
+        "toolName": { "$regex": "^(write_file|patch_file)$" },
+        "action": "allow"
+      },
+      {
+        "toolName": { "$regex": "^(web_search|web_fetch)$" },
+        "action": "allow"
+      }
+    ]
+  }
+}
