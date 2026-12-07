@@ -1,6 +1,6 @@
 {
   "autoApproval": {
-    "defaultAction": "model_review:auto",
+    "defaultAction": "model_review:allow",
     "maxApprovals": 100,
     "allowGitUnmanagedFiles": true,
     "allowedPaths": [
