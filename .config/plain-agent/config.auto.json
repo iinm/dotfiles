@@ -10,6 +10,15 @@
 
     "patterns": [
       {
+        "toolName": "exec_command",
+        "input": {
+          "command": "bash",
+          "args": ["-c", { "$regex": "/../" }]
+        },
+        "action": "deny",
+        "reason": "Suspected path traversal."
+      },
+      {
         "toolName": { "$regex": "^(write_file|patch_file)$" },
         "action": "allow"
       },
