@@ -19,6 +19,30 @@
         "reason": "Suspected path traversal."
       },
       {
+        "toolName": "exec_command",
+        "input": {
+          "command": "fd",
+          "args": {
+            "$has": {
+              "$regex": "^(--unrestricted|--no-ignore|--exec|--exec-batch|--follow|-[^-]*[uIxXL])"
+            }
+          }
+        },
+        "action": "model_review:allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "rg",
+          "args": {
+            "$has": {
+              "$regex": "^(--unrestricted|--no-ignore|--follow|--pre($|=)|-[^-]*[uL])"
+            }
+          }
+        },
+        "action": "model_review:allow"
+      },
+      {
         "toolName": { "$regex": "^(write_file|patch_file)$" },
         "action": "allow"
       },
