@@ -12,7 +12,7 @@
       {
         "toolName": "exec_command",
         "input": {
-          "command": "bash",
+          "command": { "$regex": "^(sh|bash)$" },
           "args": ["-c", { "$regex": "/../" }]
         },
         "action": "deny",

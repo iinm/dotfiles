@@ -150,7 +150,7 @@
             "api",
             "--method",
             "GET",
-            { "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents)/" }
+            { "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits)/" }
           ]
         },
         "action": "allow"
