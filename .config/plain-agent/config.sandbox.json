@@ -107,7 +107,7 @@
         "toolName": "exec_command",
         "input": {
           "command": "gh",
-          "args": ["run", { "$regex": "^(list|view)$" }]
+          "args": ["run", { "$regex": "^(list|view|download)$" }]
         },
         "action": "allow"
       },
@@ -150,7 +150,7 @@
             "api",
             "--method",
             "GET",
-            { "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits)/" }
+            { "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits|actions)/" }
           ]
         },
         "action": "allow"
