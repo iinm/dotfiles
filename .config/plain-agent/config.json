@@ -2,7 +2,7 @@
   "systemPrompt": {
     "userPreferences": [
       "Output Style:",
-      "要点を絞る、具体例で説明",
+      "要点を箇条書き・インデントで構造化、具体例で説明",
       "",
       "技術文書で使用される自然な言葉・表現を使う",
       "良くある不自然表現と直し方",
@@ -57,6 +57,10 @@
         "aistudio.google.com",
         "developer.mozilla.org",
         "stackoverflow.com",
+        "developer.chrome.com",
+        "html.spec.whatwg.org",
+        "issues.chromium.org",
+        "w3c.github.io",
         "*.owasp.org"
       ]
     }
