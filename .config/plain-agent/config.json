@@ -61,6 +61,7 @@
         "html.spec.whatwg.org",
         "issues.chromium.org",
         "w3c.github.io",
+        "nvidia.github.io",
         "*.owasp.org"
       ]
     }
