@@ -22,7 +22,7 @@ end
 config.unicode_version = 14
 config.font = wezterm.font_with_fallback {
   { family = "Operator Mono SSm", weight = "Book" },
-  { family = "Hiragino Sans" },
+  { family = "Hiragino Sans",     scale = 1.1 },
   { family = "Noto Sans CJK JP" },
   -- { family = "codicon" },
 }
@@ -49,6 +49,7 @@ config.keys = {
   },
 }
 config.native_macos_fullscreen_mode = true
+config.audible_bell = "Disabled"
 
 -- host specific config
 if type(local_config.apply_to_config) == 'function' then
