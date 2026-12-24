@@ -1,6 +1,6 @@
 config-file = ?local.ghostty
 
-theme = Everforest Dark Hard
+theme = Tomorrow Night Eighties
 
 cursor-style-blink = false
 
