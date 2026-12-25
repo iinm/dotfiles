@@ -74,6 +74,12 @@
       { "$env": "PLAIN_AGENT_SKILLS_DIR" },
       { "$env": "PLAIN_AGENT_SKILLS_REAL_DIR" }
     ],
+    "modelReview": {
+      "userPreferences": [
+        "- 判定理由は日本語で説明",
+        "- git pushは不可逆な操作として扱う"
+      ]
+    },
 
     "patterns": [
       {
