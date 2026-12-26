@@ -77,8 +77,7 @@
     ],
     "modelReview": {
       "userPreferences": [
-        "- 判定理由は日本語で説明",
-        "- git pushは不可逆な操作として扱う"
+        "判定理由は日本語で説明"
       ]
     },
 
