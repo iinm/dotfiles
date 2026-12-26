@@ -52,6 +52,7 @@ set -x GIT_CONFIG_VALUE_1 /dev/null
 set -x PLAIN_AGENT_SKILLS_DIR $HOME/.config/plain-agent/prompts/skills
 set -x PLAIN_AGENT_SKILLS_REAL_DIR $DOTFILES_DIR/.config/plain-agent/prompts/skills
 set -x PLAIN_AGENT_SKILLS_DIR_SANDBOX_MOUNT $PLAIN_AGENT_SKILLS_REAL_DIR:$PLAIN_AGENT_SKILLS_DIR
+set -x PLAIN_AGENT_ALLOWED_PATH $HOME/projects
 
 if test (uname) = 'Linux'
   # Aliases for compatibility

@@ -62,7 +62,8 @@
         "issues.chromium.org",
         "w3c.github.io",
         "nvidia.github.io",
-        "*.owasp.org"
+        "*.owasp.org",
+        "*.go.jp"
       ]
     }
   },

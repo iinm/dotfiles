@@ -24,7 +24,8 @@
 
   "autoApproval": {
     "defaultAction": "model_review:ask",
-    "maxApprovals": 100,
+    "maxApprovals": 1000,
+    "allowedPaths": [{ "$env": "PLAIN_AGENT_ALLOWED_PATH" }],
     "allowGitUnmanagedFiles": true,
     "patterns": [
       {
@@ -150,7 +151,9 @@
             "api",
             "--method",
             "GET",
-            { "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits|actions)/" }
+            {
+              "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits|actions)/"
+            }
           ]
         },
         "action": "allow"
@@ -294,6 +297,8 @@
       ".git",
       "--mount-readonly",
       { "$env": "PLAIN_AGENT_SKILLS_DIR_SANDBOX_MOUNT" },
+      "--mount-readonly",
+      { "$env": "PLAIN_AGENT_ALLOWED_PATH" },
       "--volume-each",
       "node_modules",
       "--env",
