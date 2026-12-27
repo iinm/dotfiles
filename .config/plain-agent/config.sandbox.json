@@ -102,7 +102,7 @@
         "toolName": "exec_command",
         "input": {
           "command": "gh",
-          "args": ["pr", { "$regex": "^(list|view|diff)$" }]
+          "args": ["pr", { "$regex": "^(list|view|diff|checks)$" }]
         },
         "action": "allow"
       },
@@ -118,7 +118,7 @@
         "toolName": "exec_command",
         "input": {
           "command": "gh",
-          "args": ["run", { "$regex": "^(list|view)$" }]
+          "args": ["run", { "$regex": "^(list|view|watch|download)$" }]
         },
         "action": "allow"
       },
@@ -189,7 +189,7 @@
           "command": "git",
           "args": {
             "$has": {
-              "$regex": "^(add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|pull|push|rebase|reset|restore|stash|switch)$"
+              "$regex": "^(add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|merge-tree|pull|push|rebase|reset|restore|stash|switch)$"
             }
           }
         },
@@ -230,7 +230,10 @@
         "desc": "Review pushes with trailing arguments",
         "toolUse": {
           "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "push", "origin", "main"] }
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "push", "origin", "main"]
+          }
         },
         "expectedAction": "model_review:ask"
       },
@@ -238,7 +241,10 @@
         "desc": "Keep conservative $has matching after --",
         "toolUse": {
           "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "diff", "--", "reset"] }
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "diff", "--", "reset"]
+          }
         },
         "expectedAction": "model_review:ask"
       },
@@ -246,7 +252,10 @@
         "desc": "Allow --ext-diff under the normal diff policy",
         "toolUse": {
           "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "diff", "--ext-diff"] }
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "diff", "--ext-diff"]
+          }
         },
         "expectedAction": "allow"
       },
@@ -259,10 +268,10 @@
         "expectedAction": "allow"
       },
       {
-        "desc": "Review artifact downloads",
+        "desc": "Review gh rerun",
         "toolUse": {
           "toolName": "exec_command",
-          "input": { "command": "gh", "args": ["run", "download", "123"] }
+          "input": { "command": "gh", "args": ["run", "rerun", "123"] }
         },
         "expectedAction": "model_review:ask"
       },
@@ -338,7 +347,7 @@
             "-C",
             { "$regex": "." },
             {
-              "$regex": "^(add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|pull|push|rebase|reset|restore|stash|switch)$"
+              "$regex": "^(add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|merge-tree|pull|push|rebase|reset|restore|stash|switch)$"
             }
           ]
         },

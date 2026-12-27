@@ -62,6 +62,7 @@
         "issues.chromium.org",
         "w3c.github.io",
         "nvidia.github.io",
+        "mise.jdx.dev",
         "*.owasp.org",
         "*.go.jp"
       ]
