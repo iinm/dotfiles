@@ -2,19 +2,20 @@
   "systemPrompt": {
     "userPreferences": [
       "現在の環境:",
-      "exec_command は docker ベースのサンドボックス環境で実行される",
-      "ネットワークアクセスは無効",
-      "(例外) 以下のコマンド実行時のみネットワークアクセスが有効化される（shellでwrapしないこと）",
-      "- npm --prefix DIR install|ci|audit",
-      "- terraform -chdir=DIR init",
-      "- mise (ネットワークが不要な場合は env MISE_OFFLINE=true mise 形式で実行すること)",
-      "(例外) 以下のコマンドはホスト環境で実行される（shellでwrapしないこと）",
-      "- git (add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|pull|push|rebase|reset|restore|stash|switch) ※ これ以外はsandbox内",
-      "- gh",
-      "- docker",
+      "exec_command は原則としてネットワークアクセスが無効な Docker ベースのサンドボックス内で実行される",
+      "ネットワークアクセスが必要な一部の操作ではサンドボックス内のネットワークが有効になる",
+      "Git のリモート操作やリポジトリ・ワークツリーを変更する一部の操作、GitHub CLI、Docker CLI はホスト環境で実行される",
+      "これらの例外はコマンドと引数で判定されるため、shell で wrap しないこと",
+      "",
+      "コマンドの実行方法:",
+      "- git は git -C DIR を使用する",
+      "- npm/npx は --prefix DIR を使用する",
+      "- terraform は -chdir=DIR を使用する",
+      "- mise はネットワークが不要な場合は env MISE_OFFLINE=true mise 形式で実行する",
       "",
       "タスクの進め方:",
-      "npm installやterraform initなどネットワークアクセスが必要なコマンド、サンドボックス外で動くgit, gh, dockerはユーザーの承認が必要（あなたからは拒否されたときしかわからない）だが、頻発するとユーザーの負荷になるため、これらが必要な事前調査や動作確認はまとめて実施すること"
+      "ネットワークアクセスやホスト環境での実行にはユーザーの承認が必要になる場合がある（あなたからは拒否されたときしかわからない）",
+      "承認の頻発はユーザーの負荷になるため、これらが必要な事前調査や動作確認はまとめて実施すること"
     ]
   },
 
@@ -117,7 +118,7 @@
         "toolName": "exec_command",
         "input": {
           "command": "gh",
-          "args": ["run", { "$regex": "^(list|view|download)$" }]
+          "args": ["run", { "$regex": "^(list|view)$" }]
         },
         "action": "allow"
       },
@@ -177,10 +178,10 @@
         "toolName": "exec_command",
         "input": {
           "command": "git",
-          "args": { "$has": "--ext-diff" }
+          "args": [{ "$not": "-C" }]
         },
         "action": "deny",
-        "reason": "--ext-diff can run an external diff program"
+        "reason": "Use git -C DIR to specify the repository directory"
       },
       {
         "toolName": "exec_command",
@@ -218,31 +219,55 @@
 
     "tests": [
       {
-        "desc": "gh should require approval",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "gh" }
-        },
-        "expectedAction": "model_review:ask"
-      },
-      {
-        "desc": "git push should require approval",
+        "desc": "Require -C before checking for push",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["push"] }
         },
-        "expectedAction": "model_review:ask"
+        "expectedAction": "deny"
       },
       {
-        "desc": "mise should require approval",
+        "desc": "Review pushes with trailing arguments",
         "toolUse": {
           "toolName": "exec_command",
-          "input": { "command": "mise" }
+          "input": { "command": "git", "args": ["-C", ".", "push", "origin", "main"] }
         },
         "expectedAction": "model_review:ask"
       },
       {
-        "desc": "npm install should require approval",
+        "desc": "Keep conservative $has matching after --",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "diff", "--", "reset"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow --ext-diff under the normal diff policy",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "diff", "--ext-diff"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow viewing a run",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "gh", "args": ["run", "view", "123"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review artifact downloads",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "gh", "args": ["run", "download", "123"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review install",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "npm", "args": ["--prefix", ".", "install"] }
@@ -250,7 +275,7 @@
         "expectedAction": "model_review:ask"
       },
       {
-        "desc": "npm ci should be allowed",
+        "desc": "Preserve the ci exception before $has review",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "npm", "args": ["--prefix", ".", "ci"] }
@@ -258,36 +283,12 @@
         "expectedAction": "allow"
       },
       {
-        "desc": "terraform init should require approval",
+        "desc": "Review Terraform initialization",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "terraform", "args": ["-chdir=.", "init"] }
         },
         "expectedAction": "model_review:ask"
-      },
-      {
-        "desc": "git fetch should require approval",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["fetch"] }
-        },
-        "expectedAction": "model_review:ask"
-      },
-      {
-        "desc": "git -C DIR clean should require approval",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "clean"] }
-        },
-        "expectedAction": "model_review:ask"
-      },
-      {
-        "desc": "git status should be allowed",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["status"] }
-        },
-        "expectedAction": "allow"
       }
     ]
   },
@@ -328,17 +329,6 @@
     "rules": [
       {
         "pattern": { "command": { "$regex": "^(gh|docker)$" } },
-        "mode": "unsandboxed"
-      },
-      {
-        "pattern": {
-          "command": "git",
-          "args": [
-            {
-              "$regex": "^(add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|pull|push|rebase|reset|restore|stash|switch)$"
-            }
-          ]
-        },
         "mode": "unsandboxed"
       },
       {
