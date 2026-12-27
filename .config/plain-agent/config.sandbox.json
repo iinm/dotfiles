@@ -162,7 +162,7 @@
             "--method",
             "GET",
             {
-              "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits|actions)/"
+              "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits|actions|check-runs)/"
             }
           ]
         },
