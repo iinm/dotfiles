@@ -12,8 +12,8 @@
       {
         "toolName": "exec_command",
         "input": {
-          "command": { "$regex": "^(sh|bash)$" },
-          "args": ["-c", { "$regex": "/../" }]
+          "command": { "$regex": "^(sh|bash|rg)$" },
+          "args": { "$has": { "$regex": "\\.\\./" } }
         },
         "action": "deny",
         "reason": "Suspected path traversal."

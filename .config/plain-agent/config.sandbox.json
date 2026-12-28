@@ -102,6 +102,14 @@
         "toolName": "exec_command",
         "input": {
           "command": "gh",
+          "args": ["repo", { "$regex": "^(view)$" }]
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "gh",
           "args": ["pr", { "$regex": "^(list|view|diff|checks)$" }]
         },
         "action": "allow"
@@ -162,7 +170,7 @@
             "--method",
             "GET",
             {
-              "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits|actions|check-runs)/"
+              "$regex": "^repos/[^/]+/[^/]+/(pulls|issues|contents|commits|actions|check-runs|environments|git|compare|deployments|rulesets)"
             }
           ]
         },
