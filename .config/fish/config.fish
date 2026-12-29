@@ -43,11 +43,19 @@ set -x SHELL (which fish)
 test -n "$LANG";   or set -x LANG en_US.UTF-8
 test -n "$EDITOR"; or type --quiet nvim; and set -x EDITOR nvim
 
-set -x GIT_CONFIG_COUNT 2
+set -x GIT_PAGER less
+
+set -x GIT_CONFIG_COUNT 5
 set -x GIT_CONFIG_KEY_0   core.fsmonitor
 set -x GIT_CONFIG_VALUE_0 false
 set -x GIT_CONFIG_KEY_1   core.hooksPath
 set -x GIT_CONFIG_VALUE_1 /dev/null
+set -x GIT_CONFIG_KEY_2   core.askPass
+set -x GIT_CONFIG_VALUE_2 ''
+set -x GIT_CONFIG_KEY_3   gpg.format
+set -x GIT_CONFIG_VALUE_3 openpgp
+set -x GIT_CONFIG_KEY_4   gpg.program
+set -x GIT_CONFIG_VALUE_4 gpg
 
 set -x PLAIN_AGENT_SKILLS_DIR $HOME/.config/plain-agent/prompts/skills
 set -x PLAIN_AGENT_SKILLS_REAL_DIR $DOTFILES_DIR/.config/plain-agent/prompts/skills
