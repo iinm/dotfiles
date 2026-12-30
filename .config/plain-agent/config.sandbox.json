@@ -133,6 +133,12 @@
       },
       {
         "toolName": "exec_command",
+        "input": { "command": "docker", "args": ["compose", "config"] },
+        "action": "model_review:ask",
+        "reason": "docker compose config resolves env_file and environment references on the host"
+      },
+      {
+        "toolName": "exec_command",
         "input": {
           "command": "docker",
           "args": {
@@ -143,7 +149,7 @@
               ["volume", { "$regex": "^(ls|inspect)$" }],
               ["network", { "$regex": "^(ls|inspect)$" }],
               ["system", "df"],
-              ["compose", { "$regex": "^(ps|logs|config|images|ls)$" }]
+              ["compose", { "$regex": "^(ps|logs|images|ls)$" }]
             ]
           }
         },
@@ -1475,6 +1481,14 @@
         "desc": "Allow read-only docker commands",
         "toolUse": { "toolName": "exec_command", "input": { "command": "docker", "args": ["ps"] } },
         "expectedAction": "allow"
+      },
+      {
+        "desc": "Review docker compose config",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "docker", "args": ["compose", "config"] }
+        },
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "Review docker run",
