@@ -186,6 +186,20 @@
           "command": "git",
           "args": {
             "$and": [
+              ["-C", { "$regex": "^[^-]" }, { "$regex": "^(fetch|pull|ls-remote)$" }],
+              { "$some": { "$regex": "[:@]" } }
+            ]
+          }
+        },
+        "action": "model_review:ask",
+        "reason": "Use a configured remote; URL and refspec arguments are not auto-approved"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
               ["-C", { "$regex": "^[^-]" }, "add"],
               {
                 "$every": {
@@ -319,7 +333,6 @@
                     "--index",
                     "--only",
                     "-m",
-                    "--message",
                     "-p",
                     "--patch",
                     "--oneline",
@@ -358,14 +371,13 @@
                     "-am",
                     "--all",
                     "-m",
-                    "--message",
+                    { "$regex": "^--message(=.*)?$" },
                     "--amend",
                     "--no-edit",
                     "-q",
                     "--quiet",
                     "-v",
                     "--verbose",
-                    { "$regex": "^--message=" },
                     { "$regex": "^(?!-)" }
                   ]
                 }
@@ -458,12 +470,10 @@
                     "-C",
                     "--",
                     "-m",
-                    "--message",
-                    { "$regex": "^--message=" },
+                    { "$regex": "^--message(=.*)?$" },
                     "--no-edit",
                     "-X",
-                    "--strategy-option",
-                    { "$regex": "^--strategy-option=" },
+                    { "$regex": "^--strategy-option(=.*)?$" },
                     "--squash",
                     "--ff-only",
                     "--no-ff",
@@ -937,6 +947,17 @@
         "expectedAction": "allow"
       },
       {
+        "desc": "Review committing with three -C options",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "commit", "-C", "HEAD", "-C", "HEAD"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
         "desc": "Allow cherry-picking a commit",
         "toolUse": {
           "toolName": "exec_command",
@@ -1028,6 +1049,28 @@
         "expectedAction": "allow"
       },
       {
+        "desc": "Review fetching from a URL",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "fetch", "https://example.com/repo.git"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review fetching a refspec",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "fetch", "origin", "+refs/heads/main:refs/heads/main"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
         "desc": "Allow forced fetch from a remote",
         "toolUse": {
           "toolName": "exec_command",
@@ -1050,6 +1093,17 @@
           "input": { "command": "git", "args": ["-C", ".", "ls-remote", "origin"] }
         },
         "expectedAction": "allow"
+      },
+      {
+        "desc": "Review listing remote refs from a URL",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "ls-remote", "https://example.com/repo.git"]
+          }
+        },
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "Review checking out a branch",
@@ -1142,7 +1196,6 @@
         },
         "expectedAction": "allow"
       },
-
       {
         "desc": "Allow listing stashes",
         "toolUse": {
@@ -1192,6 +1245,17 @@
         "expectedAction": "allow"
       },
       {
+        "desc": "Allow merging with --message=<message>",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "merge", "--message=Merge main", "main"]
+          }
+        },
+        "expectedAction": "allow"
+      },
+      {
         "desc": "Allow merging with a strategy option",
         "toolUse": {
           "toolName": "exec_command",
@@ -1226,7 +1290,17 @@
         },
         "expectedAction": "allow"
       },
-
+      {
+        "desc": "Review pulling from a URL",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "pull", "https://example.com/repo.git", "main"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
       {
         "desc": "Review commit with a repository path starting with -",
         "toolUse": {
