@@ -285,7 +285,6 @@
                     "--guess",
                     "--no-guess",
                     "--ignore-other-worktrees",
-                    "--recurse-submodules",
                     "--quiet",
                     "--verbose",
                     "-q",
@@ -543,7 +542,6 @@
                     "--no-rebase",
                     "--autostash",
                     "--no-edit",
-                    "--recurse-submodules",
                     "--no-recurse-submodules",
                     "--all",
                     "--tags",
@@ -750,6 +748,17 @@
           "input": { "command": "git", "args": ["-C", ".", "switch", "-c", "feat/new"] }
         },
         "expectedAction": "allow"
+      },
+      {
+        "desc": "Review switching with --recurse-submodules",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "switch", "--recurse-submodules", "main"]
+          }
+        },
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "Allow switching to an existing branch",
@@ -1289,6 +1298,17 @@
           "input": { "command": "git", "args": ["-C", ".", "pull", "origin", "main"] }
         },
         "expectedAction": "allow"
+      },
+      {
+        "desc": "Review pulling with --recurse-submodules",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "pull", "--recurse-submodules", "origin", "main"]
+          }
+        },
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "Review pulling from a URL",
