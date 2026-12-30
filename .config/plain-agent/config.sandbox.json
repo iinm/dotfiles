@@ -365,12 +365,12 @@
                     "--quiet",
                     "-v",
                     "--verbose",
+                    { "$regex": "^--message=" },
                     { "$regex": "^(?!-)" }
                   ]
                 }
               },
-
-              { "$not": { "$count": { "of": "-C", "max": 1 } } }
+              { "$not": { "$count": { "of": "-C", "max": 2 } } }
             ]
           }
         },
@@ -459,6 +459,7 @@
                     "--",
                     "-m",
                     "--message",
+                    { "$regex": "^--message=" },
                     "--no-edit",
                     "-X",
                     "--strategy-option",
@@ -478,11 +479,6 @@
                     "--verbose",
                     { "$regex": "^[^-]" }
                   ]
-                }
-              },
-              {
-                "$some": {
-                  "$regex": "^(-m|--message|--no-edit|--squash|--no-commit|--ff-only|--abort|--quit)$"
                 }
               }
             ]
@@ -548,8 +544,7 @@
                     { "$regex": "^[^-]" }
                   ]
                 }
-              },
-              { "$some": { "$regex": "^(--no-edit|--ff-only|-r|--rebase)$" } }
+              }
             ]
           }
         },
@@ -926,12 +921,20 @@
         "expectedAction": "allow"
       },
       {
-        "desc": "Review reusing a commit message without -m or --no-edit",
+        "desc": "Allow committing with --message=",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "commit", "--message=Update config"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow reusing a commit message with -C",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", ".", "commit", "-C", "HEAD"] }
         },
-        "expectedAction": "model_review:ask"
+        "expectedAction": "allow"
       },
       {
         "desc": "Allow cherry-picking a commit",
@@ -985,12 +988,12 @@
         "expectedAction": "model_review:ask"
       },
       {
-        "desc": "Review merging without a message option",
+        "desc": "Allow merging without a message option",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", ".", "merge", "main"] }
         },
-        "expectedAction": "model_review:ask"
+        "expectedAction": "allow"
       },
       {
         "desc": "Review merge with a custom strategy",
@@ -1216,24 +1219,14 @@
         "expectedAction": "allow"
       },
       {
-        "desc": "Review pulling without a non-interactive option",
+        "desc": "Allow pulling from a remote branch",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", ".", "pull", "origin", "main"] }
         },
-        "expectedAction": "model_review:ask"
+        "expectedAction": "allow"
       },
-      {
-        "desc": "Review commit reusing -C after -m",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": {
-            "command": "git",
-            "args": ["-C", ".", "commit", "-m", "Update config", "-C", "HEAD"]
-          }
-        },
-        "expectedAction": "model_review:ask"
-      },
+
       {
         "desc": "Review commit with a repository path starting with -",
         "toolUse": {
