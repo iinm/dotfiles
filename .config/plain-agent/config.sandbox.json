@@ -365,7 +365,7 @@
                     "--quiet",
                     "-v",
                     "--verbose",
-                    { "$regex": "^[^-]" }
+                    { "$regex": "^(?!-)" }
                   ]
                 }
               },
@@ -713,6 +713,17 @@
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", ".", "commit", "-am", "Update config"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow committing with an empty -m argument",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "commit", "-m", "Update config", "-m", ""]
+          }
         },
         "expectedAction": "allow"
       },
