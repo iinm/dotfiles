@@ -369,7 +369,7 @@
                   ]
                 }
               },
-              { "$some": { "$regex": "^(-m|--message|--no-edit|-am)$" } },
+
               { "$not": { "$count": { "of": "-C", "max": 1 } } }
             ]
           }
@@ -902,18 +902,26 @@
         "expectedAction": "model_review:ask"
       },
       {
-        "desc": "Review amending without a message",
+        "desc": "Allow amending without a message option",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", ".", "commit", "--amend"] }
         },
-        "expectedAction": "model_review:ask"
+        "expectedAction": "allow"
       },
       {
         "desc": "Allow amending without editing the message",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", ".", "commit", "--amend", "--no-edit"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow committing without a message option",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "commit"] }
         },
         "expectedAction": "allow"
       },
