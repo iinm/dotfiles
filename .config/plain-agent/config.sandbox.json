@@ -8,7 +8,7 @@
       "これらの例外はコマンドと引数で判定されるため、shell で wrap しないこと",
       "",
       "コマンドの実行方法:",
-      "- git は git -C DIR を使用する",
+      "- git は git -C . を使用する",
       "- git のブランチ切り替えは git switch、アンステージは git restore --staged を使用する",
       "- npm/npx は --prefix DIR を使用する",
       "- terraform は -chdir=DIR を使用する",
@@ -158,7 +158,7 @@
         "toolName": "exec_command",
         "input": { "command": "git", "args": [{ "$not": "-C" }] },
         "action": "deny",
-        "reason": "Use git -C DIR to specify the repository directory"
+        "reason": "Use git -C . to specify the repository directory"
       },
       {
         "toolName": "exec_command",
@@ -200,7 +200,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "add"],
+              ["-C", { "$regex": "^\\.$" }, "add"],
               {
                 "$every": {
                   "$or": [
@@ -231,7 +231,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "restore"],
+              ["-C", { "$regex": "^\\.$" }, "restore"],
               {
                 "$every": {
                   "$or": [
@@ -257,7 +257,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "reset"],
+              ["-C", { "$regex": "^\\.$" }, "reset"],
               { "$every": { "$or": ["-C", "--", "-q", "--quiet", { "$regex": "^[^-]" }] } },
               { "$some": "--" }
             ]
@@ -271,7 +271,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "switch"],
+              ["-C", { "$regex": "^\\.$" }, "switch"],
               {
                 "$every": {
                   "$or": [
@@ -309,7 +309,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "stash", { "$regex": "^(push|pop|apply|show|list)$" }],
+              ["-C", { "$regex": "^\\.$" }, "stash", { "$regex": "^(push|pop|apply|show|list)$" }],
               {
                 "$every": {
                   "$or": [
@@ -361,7 +361,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "commit"],
+              ["-C", { "$regex": "^\\.$" }, "commit"],
               {
                 "$every": {
                   "$or": [
@@ -394,7 +394,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "cherry-pick"],
+              ["-C", { "$regex": "^\\.$" }, "cherry-pick"],
               {
                 "$every": {
                   "$or": [
@@ -429,7 +429,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "rebase"],
+              ["-C", { "$regex": "^\\.$" }, "rebase"],
               {
                 "$every": {
                   "$or": [
@@ -463,7 +463,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "merge"],
+              ["-C", { "$regex": "^\\.$" }, "merge"],
               {
                 "$every": {
                   "$or": [
@@ -502,7 +502,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "merge-tree"],
+              ["-C", { "$regex": "^\\.$" }, "merge-tree"],
               {
                 "$every": {
                   "$or": [
@@ -529,7 +529,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "pull"],
+              ["-C", { "$regex": "^\\.$" }, "pull"],
               {
                 "$every": {
                   "$or": [
@@ -566,7 +566,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "fetch"],
+              ["-C", { "$regex": "^\\.$" }, "fetch"],
               {
                 "$every": {
                   "$or": [
@@ -601,7 +601,7 @@
           "command": "git",
           "args": {
             "$and": [
-              ["-C", { "$regex": "^[^-]" }, "ls-remote"],
+              ["-C", { "$regex": "^\\.$" }, "ls-remote"],
               {
                 "$every": {
                   "$or": [
@@ -1306,6 +1306,25 @@
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "git", "args": ["-C", "-l", "commit", "-m", "Update config"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review a git subcommand for another directory",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", "subrepo", "fetch", "origin"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review a git subcommand with an absolute repository path",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", "/home/shumpei/projects/plain-agent", "commit", "-m", "Update config"]
+          }
         },
         "expectedAction": "model_review:ask"
       },
