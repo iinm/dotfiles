@@ -9,6 +9,7 @@
       "",
       "コマンドの実行方法:",
       "- git は git -C DIR を使用する",
+      "- git のブランチ切り替えは git switch、アンステージは git restore --staged を使用する",
       "- npm/npx は --prefix DIR を使用する",
       "- terraform は -chdir=DIR を使用する",
       "- mise はネットワークが不要な場合は env MISE_OFFLINE=true mise 形式で実行する",
@@ -18,11 +19,7 @@
       "承認の頻発はユーザーの負荷になるため、これらが必要な事前調査や動作確認はまとめて実施すること"
     ]
   },
-
-  "tools": {
-    "tmux": { "enabled": false }
-  },
-
+  "tools": { "tmux": { "enabled": false } },
   "autoApproval": {
     "defaultAction": "model_review:ask",
     "maxApprovals": 1000,
@@ -41,44 +38,29 @@
         "action": "deny",
         "reason": "Use rg instead; rg respects .gitignore by default"
       },
-
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "bash",
-          "args": ["-c", { "$not": { "$regex": "[|><&;$`]" } }]
-        },
+        "input": { "command": "bash", "args": ["-c", { "$not": { "$regex": "[|><&;$`]" } }] },
         "action": "deny",
         "reason": "Use bash -c only when shell features (|, >, <, &, ;, $, `) are required"
       },
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "bash",
-          "args": { "$has": { "$regex": "^(--login|-[^-]*l)" } }
-        },
+        "input": { "command": "bash", "args": { "$some": { "$regex": "^(--login|-[^-]*l)" } } },
         "action": "deny",
         "reason": "Login shell options (-l, --login) are not necessary"
       },
-
       {
         "toolName": "exec_command",
-        "input": {
-          "command": { "$regex": "^(npm|npx)$" },
-          "args": [{ "$not": "--prefix" }]
-        },
+        "input": { "command": { "$regex": "^(npm|npx)$" }, "args": [{ "$not": "--prefix" }] },
         "action": "deny",
         "reason": "Use npm/npx --prefix DIR to specify the directory"
       },
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "npm",
-          "args": ["--prefix", { "$regex": "." }, "ci"]
-        },
+        "input": { "command": "npm", "args": ["--prefix", { "$regex": "." }, "ci"] },
         "action": "allow"
       },
-
       {
         "toolName": "exec_command",
         "input": {
@@ -88,76 +70,49 @@
         "action": "deny",
         "reason": "Use terraform -chdir=DIR to specify the directory"
       },
-
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "gh",
-          "args": { "$has": { "$regex": "^--hostname($|=)" } }
-        },
+        "input": { "command": "gh", "args": { "$some": { "$regex": "^--hostname($|=)" } } },
         "action": "deny",
         "reason": "--hostname is not allowed; gh must target the default host (github.com)"
       },
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "gh",
-          "args": ["repo", { "$regex": "^(view)$" }]
-        },
+        "input": { "command": "gh", "args": ["repo", { "$regex": "^(view)$" }] },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "gh", "args": ["pr", { "$regex": "^(list|view|diff|checks)$" }] },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "gh", "args": ["issue", { "$regex": "^(list|view)$" }] },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "gh", "args": ["run", { "$regex": "^(list|view|watch|download)$" }] },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "gh", "args": ["search"] },
         "action": "allow"
       },
       {
         "toolName": "exec_command",
         "input": {
           "command": "gh",
-          "args": ["pr", { "$regex": "^(list|view|diff|checks)$" }]
-        },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": {
-          "command": "gh",
-          "args": ["issue", { "$regex": "^(list|view)$" }]
-        },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": {
-          "command": "gh",
-          "args": ["run", { "$regex": "^(list|view|watch|download)$" }]
-        },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": {
-          "command": "gh",
-          "args": ["search"]
-        },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": {
-          "command": "gh",
-          "args": {
-            "$count": {
-              "of": { "$regex": "(--method|^-[a-zA-Z]*X)" },
-              "max": 1
-            }
-          }
+          "args": { "$count": { "of": { "$regex": "(--method|^-[a-zA-Z]*X)" }, "max": 1 } }
         },
         "action": "deny",
         "reason": "--method/-X must appear at most once"
       },
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "gh",
-          "args": ["api", { "$not": { "$regex": "^--(method|help)" } }]
-        },
+        "input": { "command": "gh", "args": ["api", { "$not": { "$regex": "^--(method|help)" } }] },
         "action": "deny",
         "reason": "--method must be specified right after 'api'"
       },
@@ -176,7 +131,985 @@
         },
         "action": "allow"
       },
-
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "docker",
+          "args": {
+            "$or": [
+              [{ "$regex": "^(ps|logs|inspect|images|version|info|top|diff|port)$" }],
+              ["image", { "$regex": "^(ls|history|inspect)$" }],
+              ["container", { "$regex": "^(ls|inspect)$" }],
+              ["volume", { "$regex": "^(ls|inspect)$" }],
+              ["network", { "$regex": "^(ls|inspect)$" }],
+              ["system", "df"],
+              ["compose", { "$regex": "^(ps|logs|config|images|ls)$" }]
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "git", "args": ["--version"] },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "git", "args": [{ "$not": "-C" }] },
+        "action": "deny",
+        "reason": "Use git -C DIR to specify the repository directory"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "git", "args": ["-C", { "$regex": "." }, { "$regex": "^-" }] },
+        "action": "deny",
+        "reason": "Put only -C before the git subcommand; global options like -c or --exec-path can change configuration or run arbitrary commands"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "." }, { "$regex": "^(fetch|pull|ls-remote)$" }],
+              { "$some": { "$regex": "^ext::" } }
+            ]
+          }
+        },
+        "action": "deny",
+        "reason": "The ext:: transport can run arbitrary commands; use a normal remote URL"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$or": [
+              { "$some": "--ext-diff" },
+              { "$some": { "$regex": "^(--filters|--textconv)$" } },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "cat-file"],
+                  { "$some": { "$regex": "^(--fi|--t)" } }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "grep"],
+                  { "$some": { "$regex": "^--textc" } }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "grep"],
+                  { "$some": { "$regex": "^(--op|-[^-]*O)" } }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "ask",
+        "reason": "--ext-diff, --filters, --textconv, --open-files-in-pager can run external programs"
+      },
+      {
+        "toolName": "exec_command",
+        "input": { "command": "git", "args": { "$some": { "$regex": "^--output(=|$)" } } },
+        "action": "ask",
+        "reason": "--output writes to a file"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": [
+            "-C",
+            { "$regex": "^[^-]" },
+            {
+              "$regex": "^(status|diff|log|show|blame|grep|rev-parse|rev-list|ls-files|ls-tree|cat-file|describe|shortlog|name-rev|merge-base|cherry|check-ignore|check-attr|check-mailmap|check-ref-format|for-each-ref|show-ref|show-branch|whatchanged|range-diff|diff-tree|diff-files|diff-index|verify-commit|verify-tag|count-objects|var|version)$"
+            }
+          ]
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "branch"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--list",
+                    "-l",
+                    "-a",
+                    "--all",
+                    "-r",
+                    "--remotes",
+                    "-v",
+                    "-vv",
+                    "--verbose",
+                    "-i",
+                    "--ignore-case",
+                    "-q",
+                    "--quiet",
+                    "--color",
+                    "--no-color",
+                    "--column",
+                    "--no-column",
+                    "--omit-empty",
+                    "--abbrev",
+                    "--no-abbrev",
+                    "--show-current",
+                    "--contains",
+                    "--no-contains",
+                    "--merged",
+                    "--no-merged",
+                    "--points-at",
+                    "--sort",
+                    "--format",
+                    { "$regex": "^-[arviql]+$" },
+                    {
+                      "$regex": "^--(format|sort|contains|no-contains|merged|no-merged|points-at|abbrev|color)=(.*)?$"
+                    },
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              },
+              {
+                "$or": [
+                  { "$some": { "$regex": "^(--list|-l)$" } },
+                  {
+                    "$and": [
+                      {
+                        "$some": {
+                          "$regex": "^(--merged|--no-merged|--contains|--no-contains|--points-at|--sort|--format)$"
+                        }
+                      },
+                      { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 3 } } }
+                    ]
+                  },
+                  { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 2 } } }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$or": [
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "tag"],
+                  {
+                    "$every": {
+                      "$or": [
+                        "-C",
+                        "--list",
+                        "-l",
+                        "-n",
+                        "-i",
+                        "--ignore-case",
+                        "-q",
+                        "--quiet",
+                        "--color",
+                        "--no-color",
+                        "--column",
+                        "--no-column",
+                        "--omit-empty",
+                        "--abbrev",
+                        "--no-abbrev",
+                        "--contains",
+                        "--no-contains",
+                        "--merged",
+                        "--no-merged",
+                        "--points-at",
+                        "--sort",
+                        "--format",
+                        { "$regex": "^-n\\d*$" },
+                        {
+                          "$regex": "^--(format|sort|contains|no-contains|merged|no-merged|points-at|abbrev|color)=(.*)?$"
+                        },
+                        { "$regex": "^[^-]" }
+                      ]
+                    }
+                  },
+                  {
+                    "$or": [
+                      { "$some": { "$regex": "^(--list|-l)$" } },
+                      {
+                        "$and": [
+                          {
+                            "$some": {
+                              "$regex": "^(--merged|--no-merged|--contains|--no-contains|--points-at|--sort|--format)$"
+                            }
+                          },
+                          { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 3 } } }
+                        ]
+                      },
+                      { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 2 } } }
+                    ]
+                  }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "tag", { "$regex": "^(--verify|-v)$" }],
+                  {
+                    "$every": {
+                      "$or": [
+                        "-C",
+                        "--verify",
+                        "-v",
+                        "--format",
+                        { "$regex": "^--format=(.*)?$" },
+                        { "$regex": "^[^-]" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$or": [
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "remote"],
+                  { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 2 } } },
+                  { "$every": { "$or": ["-C", "-v", "--verbose", { "$regex": "^[^-]" }] } }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "remote", "get-url"],
+                  {
+                    "$every": {
+                      "$or": [
+                        "-C",
+                        "get-url",
+                        "--push",
+                        "--no-push",
+                        "--all",
+                        "--no-all",
+                        { "$regex": "^[^-]" }
+                      ]
+                    }
+                  },
+                  { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 4 } } }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "remote", "show"],
+                  { "$some": { "$regex": "^(--no-query|-n)$" } },
+                  {
+                    "$every": { "$or": ["-C", "show", "-n", "--no-query", { "$regex": "^[^-]" }] }
+                  },
+                  { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 4 } } }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$or": [
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "config"],
+                  {
+                    "$some": {
+                      "$regex": "^(--get|--get-all|--get-regexp|--get-urlmatch|--get-colorbool|--list|-l)$"
+                    }
+                  },
+                  {
+                    "$every": {
+                      "$or": [
+                        "-C",
+                        "--get",
+                        "--get-all",
+                        "--get-regexp",
+                        "--get-urlmatch",
+                        "--get-colorbool",
+                        "--list",
+                        "-l",
+                        "--global",
+                        "--system",
+                        "--local",
+                        "--worktree",
+                        "-f",
+                        "--file",
+                        "--blob",
+                        "-t",
+                        "--type",
+                        "--bool",
+                        "--int",
+                        "--bool-or-int",
+                        "--bool-or-str",
+                        "--path",
+                        "--expiry-date",
+                        "--no-type",
+                        "--default",
+                        "--fixed-value",
+                        "--includes",
+                        "--no-includes",
+                        "-z",
+                        "--null",
+                        "--name-only",
+                        "--show-origin",
+                        "--show-scope",
+                        "--show-names",
+                        { "$regex": "^--(type|default|file|blob)=(.*)?$" },
+                        { "$regex": "^[^-]" }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "config", { "$regex": "^(list|get)$" }],
+                  {
+                    "$every": {
+                      "$or": [
+                        "-C",
+                        "list",
+                        "get",
+                        "--global",
+                        "--system",
+                        "--local",
+                        "--worktree",
+                        "-f",
+                        "--file",
+                        "--blob",
+                        "-t",
+                        "--type",
+                        "--bool",
+                        "--int",
+                        "--bool-or-int",
+                        "--bool-or-str",
+                        "--path",
+                        "--expiry-date",
+                        "--no-type",
+                        "--all",
+                        "--regexp",
+                        "--value",
+                        "--fixed-value",
+                        "--default",
+                        "--url",
+                        "--includes",
+                        "--no-includes",
+                        "-z",
+                        "--null",
+                        "--name-only",
+                        "--show-origin",
+                        "--show-scope",
+                        "--show-names",
+                        { "$regex": "^--(type|default|file|blob|value|url|regexp)=(.*)?$" },
+                        { "$regex": "^[^-]" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "worktree", "list"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "list",
+                    "-v",
+                    "--verbose",
+                    "--porcelain",
+                    "--no-porcelain",
+                    "--expire",
+                    "-z",
+                    { "$regex": "^--expire=(.*)?$" },
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$or": [
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "reflog"],
+                  { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 2 } } }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "reflog", { "$regex": "^(show|list|exists)$" }],
+                  {
+                    "$every": {
+                      "$or": [
+                        "-C",
+                        "show",
+                        "list",
+                        "exists",
+                        "-n",
+                        "--no-abbrev",
+                        "--abbrev",
+                        "--date",
+                        "--format",
+                        "-q",
+                        "--quiet",
+                        { "$regex": "^--(format|date|abbrev)=(.*)?$" },
+                        { "$regex": "^[^-]" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$or": [
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "notes"],
+                  { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 2 } } }
+                ]
+              },
+              {
+                "$and": [
+                  ["-C", { "$regex": "^[^-]" }, "notes", { "$regex": "^(list|show|get-ref)$" }],
+                  {
+                    "$every": {
+                      "$or": [
+                        "-C",
+                        "list",
+                        "show",
+                        "get-ref",
+                        "--ref",
+                        "--short",
+                        { "$regex": "^--ref=(.*)?$" },
+                        { "$regex": "^[^-]" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "symbolic-ref"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "-q",
+                    "--quiet",
+                    "--short",
+                    "--no-recurse",
+                    "--recurse",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              },
+              { "$not": { "$count": { "of": { "$regex": "^[^-]" }, "max": 3 } } }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "add"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "-A",
+                    "--all",
+                    "-u",
+                    "--update",
+                    "-N",
+                    "--intent-to-add",
+                    "-n",
+                    "--dry-run",
+                    "-v",
+                    "--verbose",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "restore"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--staged",
+                    "-S",
+                    "-q",
+                    "--quiet",
+                    { "$regex": "^--source(=.*)?$" },
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              },
+              { "$some": { "$regex": "^(--staged|-S)$" } }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "reset"],
+              { "$every": { "$or": ["-C", "--", "-q", "--quiet", { "$regex": "^[^-]" }] } },
+              { "$some": "--" }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "switch"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "-",
+                    "--",
+                    "-c",
+                    "-d",
+                    "--create",
+                    "--detach",
+                    "--guess",
+                    "--no-guess",
+                    "--ignore-other-worktrees",
+                    "--recurse-submodules",
+                    "--quiet",
+                    "--verbose",
+                    "-q",
+                    "-v",
+                    "-t",
+                    "--no-track",
+                    { "$regex": "^--track(=|$)" },
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              },
+              { "$not": { "$count": { "of": "-C", "max": 1 } } }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "stash", { "$regex": "^(push|pop|apply|show|list)$" }],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "push",
+                    "pop",
+                    "apply",
+                    "show",
+                    "list",
+                    "-u",
+                    "--include-untracked",
+                    "-a",
+                    "--all",
+                    "-S",
+                    "--staged",
+                    "-k",
+                    "--keep-index",
+                    "-q",
+                    "--quiet",
+                    "--index",
+                    "--only",
+                    "-m",
+                    "--message",
+                    "-p",
+                    "--patch",
+                    "--oneline",
+                    "--stat",
+                    "--pretty",
+                    "--format",
+                    "--abbrev",
+                    "--no-abbrev",
+                    "-n",
+                    { "$regex": "^-n[0-9]*$" },
+                    { "$regex": "^-[0-9]+$" },
+                    { "$regex": "^--(pretty|format)=" },
+                    { "$regex": "^--message(=.*)?$" },
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "commit"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "-a",
+                    "-am",
+                    "--all",
+                    "-m",
+                    "--message",
+                    "--amend",
+                    "--no-edit",
+                    "-q",
+                    "--quiet",
+                    "-v",
+                    "--verbose",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              },
+              { "$some": { "$regex": "^(-m|--message|--no-edit|-am)$" } },
+              { "$not": { "$count": { "of": "-C", "max": 1 } } }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "cherry-pick"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "-x",
+                    "--ff",
+                    "-n",
+                    "--no-commit",
+                    "-s",
+                    "--signoff",
+                    "--allow-empty",
+                    "-m",
+                    "--mainline",
+                    "--continue",
+                    "--abort",
+                    "--skip",
+                    "-X",
+                    "--strategy-option",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "rebase"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "--continue",
+                    "--abort",
+                    "--skip",
+                    "--onto",
+                    "--autostash",
+                    "--autosquash",
+                    "--no-autosquash",
+                    "--no-ff",
+                    "--reapply-cherry-picks",
+                    "-q",
+                    "--quiet",
+                    "-v",
+                    "--verbose",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "merge"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "-m",
+                    "--message",
+                    "--no-edit",
+                    "-X",
+                    "--strategy-option",
+                    { "$regex": "^--strategy-option=" },
+                    "--squash",
+                    "--ff-only",
+                    "--no-ff",
+                    "--ff",
+                    "--no-commit",
+                    "--continue",
+                    "--abort",
+                    "--quit",
+                    "--autostash",
+                    "-q",
+                    "--quiet",
+                    "-v",
+                    "--verbose",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              },
+              {
+                "$some": {
+                  "$regex": "^(-m|--message|--no-edit|--squash|--no-commit|--ff-only|--abort|--quit)$"
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "merge-tree"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "--write-tree",
+                    "--trivial-merge",
+                    "--no-messages",
+                    "--name-only",
+                    "--allow-unrelated-histories",
+                    "--merge-base",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "pull"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "-r",
+                    "--ff-only",
+                    "--ff",
+                    "--no-ff",
+                    "--rebase",
+                    "--no-rebase",
+                    "--autostash",
+                    "--no-edit",
+                    "--recurse-submodules",
+                    "--no-recurse-submodules",
+                    "--all",
+                    "--tags",
+                    "-q",
+                    "--quiet",
+                    "-v",
+                    "--verbose",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              },
+              { "$some": { "$regex": "^(--no-edit|--ff-only|-r|--rebase)$" } }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "fetch"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "-p",
+                    "--prune",
+                    "--all",
+                    "--tags",
+                    "--dry-run",
+                    "-f",
+                    "--force",
+                    "-q",
+                    "--quiet",
+                    "-v",
+                    "--verbose",
+                    "--unshallow",
+                    "--no-tags",
+                    { "$regex": "^--depth(=.*)?$" },
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "git",
+          "args": {
+            "$and": [
+              ["-C", { "$regex": "^[^-]" }, "ls-remote"],
+              {
+                "$every": {
+                  "$or": [
+                    "-C",
+                    "--",
+                    "--heads",
+                    "--tags",
+                    "--refs",
+                    "--get-url",
+                    "--exit-code",
+                    "--symref",
+                    "-q",
+                    "--quiet",
+                    "--sort",
+                    { "$regex": "^[^-]" }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "action": "allow"
+      },
+      { "toolName": "exec_command", "input": { "command": "git" }, "action": "model_review:ask" },
       {
         "toolName": "exec_command",
         "input": { "command": { "$regex": "^(gh|docker|mise)$" } },
@@ -184,39 +1117,14 @@
       },
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "git",
-          "args": [{ "$not": "-C" }]
-        },
-        "action": "deny",
-        "reason": "Use git -C DIR to specify the repository directory"
-      },
-      {
-        "toolName": "exec_command",
-        "input": {
-          "command": "git",
-          "args": {
-            "$has": {
-              "$regex": "^(add|am|apply|checkout|cherry-pick|clean|clone|commit|fetch|ls-remote|merge|merge-tree|pull|push|rebase|reset|restore|stash|switch)$"
-            }
-          }
-        },
+        "input": { "command": "npm", "args": { "$some": { "$regex": "^(i|ci|install|audit)$" } } },
         "action": "model_review:ask"
       },
       {
         "toolName": "exec_command",
-        "input": {
-          "command": "npm",
-          "args": { "$has": { "$regex": "^(i|ci|install|audit)$" } }
-        },
+        "input": { "command": "terraform", "args": { "$some": "init" } },
         "action": "model_review:ask"
       },
-      {
-        "toolName": "exec_command",
-        "input": { "command": "terraform", "args": { "$has": "init" } },
-        "action": "model_review:ask"
-      },
-
       {
         "toolName": {
           "$regex": "^(write_file|patch_file|web_search|web_fetch|exec_command|compact_context)$"
@@ -224,48 +1132,439 @@
         "action": "allow"
       }
     ],
-
     "tests": [
       {
         "desc": "Require -C before checking for push",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["push"] }
-        },
+        "toolUse": { "toolName": "exec_command", "input": { "command": "git", "args": ["push"] } },
         "expectedAction": "deny"
       },
       {
         "desc": "Review pushes with trailing arguments",
         "toolUse": {
           "toolName": "exec_command",
-          "input": {
-            "command": "git",
-            "args": ["-C", ".", "push", "origin", "main"]
-          }
+          "input": { "command": "git", "args": ["-C", ".", "push", "origin", "main"] }
         },
         "expectedAction": "model_review:ask"
       },
       {
-        "desc": "Keep conservative $has matching after --",
+        "desc": "Allow read-only subcommands",
         "toolUse": {
           "toolName": "exec_command",
-          "input": {
-            "command": "git",
-            "args": ["-C", ".", "diff", "--", "reset"]
-          }
-        },
-        "expectedAction": "model_review:ask"
-      },
-      {
-        "desc": "Allow --ext-diff under the normal diff policy",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": {
-            "command": "git",
-            "args": ["-C", ".", "diff", "--ext-diff"]
-          }
+          "input": { "command": "git", "args": ["-C", ".", "diff", "--", "reset"] }
         },
         "expectedAction": "allow"
+      },
+      {
+        "desc": "Require approval for diff --ext-diff",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "diff", "--ext-diff"] }
+        },
+        "expectedAction": "ask"
+      },
+      {
+        "desc": "Deny global options between -C and the subcommand",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "-c", "user.name=agent", "status"] }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Allow staging files",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "add", "src/file.mjs"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow committing staged changes",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "commit", "-m", "Update config"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow committing with -am",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "commit", "-am", "Update config"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review committing with --no-verify",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "commit", "-m", "Update config", "--no-verify"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow switching to a new branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "switch", "-c", "feat/new"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow switching to an existing branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "switch", "main"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow switching to the previous branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "switch", "-"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review force switching branches",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "switch", "-f", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review force creating a branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "switch", "-C", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow restoring the index",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "restore", "--staged", "README.md"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow restoring the index with -S",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "restore", "-S", "README.md"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review restoring the worktree",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "restore", "README.md"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review restoring with --worktree",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "restore", "--staged", "--worktree", "README.md"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow unstaging with reset --",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "reset", "--", "README.md"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review reset without pathspec",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "reset", "HEAD~1"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review hard reset",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "reset", "--hard"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow stashing changes",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "stash", "push", "-m", "wip"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review dropping a stash",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "stash", "drop"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Deny the ext transport for fetch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "fetch", "ext::sh", "-c", "id"] }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny the ext transport for pull",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "pull", "ext::sh"] }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny the ext transport for ls-remote",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "ls-remote", "ext::sh"] }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Allow read-only status",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "status"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow read-only log access",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "log", "--oneline"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow reading git config",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "config", "--get", "user.name"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review forcing files into the index",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "add", "-f", "README.md"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow creating a branch with --create",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "switch", "--create", "feat/new"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review switching to an orphan branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "switch", "--orphan", "new"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review amending without a message",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "commit", "--amend"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow amending without editing the message",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "commit", "--amend", "--no-edit"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review reusing a commit message without -m or --no-edit",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "commit", "-C", "HEAD"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow cherry-picking a commit",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "cherry-pick", "HEAD~1"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review cherry-pick with a custom strategy",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "cherry-pick", "--strategy=ours", "HEAD~1"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review applying a patch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "apply", "patch.diff"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review applying a mailbox",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "am", "patches.mbox"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow continuing a rebase",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "rebase", "--continue"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review rebase with --exec",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "rebase", "-x", "make", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review merging without a message option",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "merge", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review merge with a custom strategy",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "merge", "-s", "ours", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow merge-tree inspection",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "merge-tree", "HEAD", "main"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow fast-forward-only pull",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "pull", "--ff-only"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow fetching from a remote",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "fetch", "origin"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow forced fetch from a remote",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "fetch", "-f", "origin"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review fetch with --upload-pack",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "fetch", "--upload-pack=sh", "origin"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow listing remote refs",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "ls-remote", "origin"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review checking out a branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "checkout", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review cleaning untracked files",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "clean", "-fd"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review cloning a repository",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "clone", "https://example.com/repo.git"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review clearing the stash",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "stash", "clear"] }
+        },
+        "expectedAction": "model_review:ask"
       },
       {
         "desc": "Allow viewing a run",
@@ -292,7 +1591,7 @@
         "expectedAction": "model_review:ask"
       },
       {
-        "desc": "Preserve the ci exception before $has review",
+        "desc": "Preserve the ci exception before the npm review check",
         "toolUse": {
           "toolName": "exec_command",
           "input": { "command": "npm", "args": ["--prefix", ".", "ci"] }
@@ -306,6 +1605,465 @@
           "input": { "command": "terraform", "args": ["-chdir=.", "init"] }
         },
         "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow printing the git version",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["--version"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review a repository path starting with -",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", "-l", "branch", "--list"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Require approval for --output",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "diff", "--output=out.txt"] }
+        },
+        "expectedAction": "ask"
+      },
+      {
+        "desc": "Require approval for cat-file --filters",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "cat-file", "--filters", "HEAD:file"] }
+        },
+        "expectedAction": "ask"
+      },
+      {
+        "desc": "Require approval for grep -O",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "grep", "-O", "foo"] }
+        },
+        "expectedAction": "ask"
+      },
+      {
+        "desc": "Require approval for grep --textconv abbreviation",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "grep", "--textc", "foo"] }
+        },
+        "expectedAction": "ask"
+      },
+      {
+        "desc": "Require approval for log --textconv",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "log", "--textconv"] }
+        },
+        "expectedAction": "ask"
+      },
+      {
+        "desc": "Allow listing all branches",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "branch", "-a"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow listing branches matching a pattern",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "branch", "--list", "feat/*"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review deleting a branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "branch", "-D", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review creating a branch",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "branch", "feat/x"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow listing tags",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "tag", "-l"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review deleting a tag",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "tag", "-d", "v1"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow listing remotes",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "remote", "-v"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review adding a remote",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "remote", "add", "origin", "https://example.com/repo.git"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow listing worktrees",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "worktree", "list"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review adding a worktree",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "worktree", "add", "../wt"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow viewing the reflog",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "reflog"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review expiring reflog entries",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "reflog", "expire", "--all"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow showing notes",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "notes", "show", "HEAD"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review adding a note",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "notes", "add", "-m", "note", "HEAD"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow reading symbolic-ref",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "symbolic-ref", "HEAD"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review updating symbolic-ref",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "symbolic-ref", "HEAD", "refs/heads/foo"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow listing git config",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "config", "list", "--local"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review setting git config",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "config", "set", "user.name", "agent"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow listing stashes",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "stash", "list"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow listing stashes with log options",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "stash", "list", "--stat"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow popping a stash",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "stash", "pop"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review stash without a subcommand",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "stash"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review cherry-pick with --edit",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "cherry-pick", "-e", "HEAD~1"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow merging with --no-edit",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "merge", "--no-edit", "main"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow merging with a strategy option",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "merge", "--no-edit", "-X", "ours", "main"]
+          }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow fast-forward-only merge",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "merge", "--ff-only", "main"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow pulling with --rebase",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "pull", "--rebase", "origin", "main"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review pulling without a non-interactive option",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "pull", "origin", "main"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review commit reusing -C after -m",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "commit", "-m", "Update config", "-C", "HEAD"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review unknown git subcommands",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "gc"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow fd with --max-depth",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "fd", "args": ["--max-depth", "3", "pattern"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow fd with --exec via the catch-all pattern",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "fd", "args": ["--exec", "ls", "pattern"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow fd with combined short options via the catch-all pattern",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "fd", "args": ["-HI", "pattern"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow rg with --ignore-case",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "rg", "args": ["--ignore-case", "pattern"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow rg with --pre via the catch-all pattern",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "rg", "args": ["--pre", "converter", "pattern"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Let unknown commands fall through to the catch-all allow",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "node", "args": ["script.mjs"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow simple read-only commands",
+        "toolUse": { "toolName": "exec_command", "input": { "command": "ls", "args": ["-la"] } },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow bash -c with shell features",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "bash", "args": ["-c", "echo hello | grep hello"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Deny bash -c without shell features",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "bash", "args": ["-c", "echo hello"] }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Allow offline mise via env",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "env", "args": ["MISE_OFFLINE=true", "mise", "--version"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow offline mise exec via env",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "env",
+            "args": ["MISE_OFFLINE=true", "mise", "exec", "--", "node", "--version"]
+          }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow arbitrary commands via env",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "env", "args": ["bash", "-c", "echo hello"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow read-only docker commands",
+        "toolUse": { "toolName": "exec_command", "input": { "command": "docker", "args": ["ps"] } },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Review docker run",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "docker", "args": ["run", "alpine"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Allow npm run script",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "npm", "args": ["--prefix", ".", "run", "check"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow npm test",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "npm", "args": ["--prefix", ".", "test"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow terraform plan",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "terraform", "args": ["-chdir=.", "plan"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow reading files",
+        "toolUse": { "toolName": "read_file", "input": { "filePath": "README.md" } },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow compacting context",
+        "toolUse": { "toolName": "compact_context", "input": {} },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Allow write_file",
+        "toolUse": {
+          "toolName": "write_file",
+          "input": { "filePath": "README.md", "content": "hello" }
+        },
+        "expectedAction": "allow"
       }
     ]
   },
@@ -344,10 +2102,7 @@
     ],
     "separator": "--",
     "rules": [
-      {
-        "pattern": { "command": { "$regex": "^(gh|docker)$" } },
-        "mode": "unsandboxed"
-      },
+      { "pattern": { "command": { "$regex": "^(gh|docker)$" } }, "mode": "unsandboxed" },
       {
         "pattern": {
           "command": "git",
@@ -362,29 +2117,20 @@
         "mode": "unsandboxed"
       },
       {
-        "pattern": {
-          "command": "mise"
-        },
+        "pattern": { "command": "mise" },
         "mode": "sandbox",
         "additionalArgs": ["--allow-net", "0.0.0.0/0"]
       },
       {
         "pattern": {
           "command": "npm",
-          "args": [
-            "--prefix",
-            { "$regex": "." },
-            { "$regex": "^(i|ci|install|audit)$" }
-          ]
+          "args": ["--prefix", { "$regex": "." }, { "$regex": "^(i|ci|install|audit)$" }]
         },
         "mode": "sandbox",
         "additionalArgs": ["--allow-net", "0.0.0.0/0"]
       },
       {
-        "pattern": {
-          "command": "terraform",
-          "args": [{ "$regex": "^-chdir=" }, "init"]
-        },
+        "pattern": { "command": "terraform", "args": [{ "$regex": "^-chdir=" }, "init"] },
         "mode": "sandbox",
         "additionalArgs": ["--allow-net", "0.0.0.0/0"]
       }
