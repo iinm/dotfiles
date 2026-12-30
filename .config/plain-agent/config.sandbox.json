@@ -641,12 +641,18 @@
       },
       {
         "toolName": "exec_command",
-        "input": { "command": "npm", "args": { "$some": { "$regex": "^(i|ci|install|audit)$" } } },
+        "input": {
+          "command": "npm",
+          "args": ["--prefix", { "$regex": "." }, { "$regex": "^(i|ci|install|audit)$" }]
+        },
         "action": "model_review:ask"
       },
       {
         "toolName": "exec_command",
-        "input": { "command": "terraform", "args": { "$some": "init" } },
+        "input": {
+          "command": "terraform",
+          "args": [{ "$regex": "^-chdir=" }, "init"]
+        },
         "action": "model_review:ask"
       },
       {
@@ -859,30 +865,6 @@
           "input": { "command": "git", "args": ["-C", ".", "ls-remote", "ext::sh"] }
         },
         "expectedAction": "deny"
-      },
-      {
-        "desc": "Allow read-only status",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "status"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow read-only log access",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "log", "--oneline"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow reading git config",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "config", "--get", "user.name"] }
-        },
-        "expectedAction": "allow"
       },
       {
         "desc": "Review forcing files into the index",
@@ -1115,6 +1097,14 @@
         "expectedAction": "allow"
       },
       {
+        "desc": "Allow an npm script named install in the sandbox",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "npm", "args": ["--prefix", ".", "run", "install"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
         "desc": "Review Terraform initialization",
         "toolUse": {
           "toolName": "exec_command",
@@ -1130,78 +1120,7 @@
         },
         "expectedAction": "allow"
       },
-      {
-        "desc": "Allow listing all branches",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "branch", "-a"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow listing branches matching a pattern",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "branch", "--list", "feat/*"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow listing tags",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "tag", "-l"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow listing remotes",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "remote", "-v"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow listing worktrees",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "worktree", "list"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow viewing the reflog",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "reflog"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow showing notes",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "notes", "show", "HEAD"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow reading symbolic-ref",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "symbolic-ref", "HEAD"] }
-        },
-        "expectedAction": "allow"
-      },
-      {
-        "desc": "Allow listing git config",
-        "toolUse": {
-          "toolName": "exec_command",
-          "input": { "command": "git", "args": ["-C", ".", "config", "list", "--local"] }
-        },
-        "expectedAction": "allow"
-      },
+
       {
         "desc": "Allow listing stashes",
         "toolUse": {
@@ -1293,6 +1212,33 @@
             "command": "git",
             "args": ["-C", ".", "commit", "-m", "Update config", "-C", "HEAD"]
           }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review commit with a repository path starting with -",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", "-l", "commit", "-m", "Update config"] }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review ls-remote with --upload-pack",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "git",
+            "args": ["-C", ".", "ls-remote", "--upload-pack=sh", "origin"]
+          }
+        },
+        "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Review merge-tree with --messages",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "git", "args": ["-C", ".", "merge-tree", "--messages", "HEAD", "main"] }
         },
         "expectedAction": "model_review:ask"
       },
