@@ -40,18 +40,6 @@
   },
 
   "tools": {
-    "execCommand": {
-      "env": {
-        "GIT_CONFIG_COUNT": "3",
-        "GIT_CONFIG_KEY_0": "core.fsmonitor",
-        "GIT_CONFIG_VALUE_0": "false",
-        "GIT_CONFIG_KEY_1": "core.hooksPath",
-        "GIT_CONFIG_VALUE_1": "/dev/null",
-        "GIT_CONFIG_KEY_2": "core.askPass",
-        "GIT_CONFIG_VALUE_2": ""
-      }
-    },
-
     "tmux": { "enabled": true },
 
     "webFetch": {
