@@ -7,49 +7,18 @@
       { "$env": "PLAIN_AGENT_SKILLS_DIR" },
       { "$env": "PLAIN_AGENT_SKILLS_REAL_DIR" }
     ],
-
     "patterns": [
       {
         "toolName": "exec_command",
         "input": {
           "command": { "$regex": "^(sh|bash|rg)$" },
-          "args": { "$has": { "$regex": "\\.\\./" } }
+          "args": { "$some": { "$regex": "\\.\\./" } }
         },
         "action": "deny",
         "reason": "Suspected path traversal."
       },
-      {
-        "toolName": "exec_command",
-        "input": {
-          "command": "fd",
-          "args": {
-            "$has": {
-              "$regex": "^(--unrestricted|--no-ignore|--exec|--exec-batch|--follow|-[^-]*[uIxXL])"
-            }
-          }
-        },
-        "action": "model_review:allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": {
-          "command": "rg",
-          "args": {
-            "$has": {
-              "$regex": "^(--unrestricted|--no-ignore|--follow|--pre($|=)|-[^-]*[uL])"
-            }
-          }
-        },
-        "action": "model_review:allow"
-      },
-      {
-        "toolName": { "$regex": "^(write_file|patch_file)$" },
-        "action": "allow"
-      },
-      {
-        "toolName": { "$regex": "^(web_search|web_fetch)$" },
-        "action": "allow"
-      }
+      { "toolName": { "$regex": "^(write_file|patch_file)$" }, "action": "allow" },
+      { "toolName": { "$regex": "^(web_search|web_fetch)$" }, "action": "allow" }
     ]
   }
 }
