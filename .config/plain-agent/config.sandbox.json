@@ -92,10 +92,10 @@
           "command": "gh",
           "args": {
             "$and": [
-              { "$some": { "$regex": "^(?:-R$|--repo(?:=|$))" } },
+              { "$some": { "$regex": "^-R$|^--repo(=|$)" } },
               {
                 "$some": {
-                  "$regex": "(?:^|=)(?:[a-zA-Z][a-zA-Z0-9+.-]*://|git@|[^/]+\\.[^/]+/)"
+                  "$regex": "(^|=)([a-zA-Z][a-zA-Z0-9+.-]*://|git@|[^/]+\\.[^/]+/)"
                 }
               }
             ]
@@ -126,7 +126,7 @@
         "toolName": "exec_command",
         "input": {
           "command": "gh",
-          "args": { "$count": { "of": { "$regex": "^--method(?:=|$)|^-X$" }, "max": 1 } }
+          "args": { "$count": { "of": { "$regex": "^--method(=|$)|^-X$" }, "max": 1 } }
         },
         "action": "deny",
         "reason": "--method/-X must appear at most once"
