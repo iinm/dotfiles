@@ -72,40 +72,60 @@
       },
       {
         "toolName": "exec_command",
+        "input": {
+          "command": "gh",
+          "args": { "$some": { "$regex": "^-[^-].+" } }
+        },
+        "action": "deny",
+        "reason": "Combined short options and attached short option values are not allowed; write each option and value separately, or use a long option"
+      },
+      {
+        "toolName": "exec_command",
         "input": { "command": "gh", "args": { "$some": { "$regex": "^--hostname($|=)" } } },
         "action": "deny",
         "reason": "--hostname is not allowed; gh must target the default host (github.com)"
       },
       {
         "toolName": "exec_command",
-        "input": { "command": "gh", "args": ["repo", { "$regex": "^(view)$" }] },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": { "command": "gh", "args": ["pr", { "$regex": "^(list|view|diff|checks)$" }] },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": { "command": "gh", "args": ["issue", { "$regex": "^(list|view)$" }] },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": { "command": "gh", "args": ["run", { "$regex": "^(list|view|watch|download)$" }] },
-        "action": "allow"
-      },
-      {
-        "toolName": "exec_command",
-        "input": { "command": "gh", "args": ["search"] },
-        "action": "allow"
+        "input": {
+          "command": "gh",
+          "args": {
+            "$and": [
+              { "$some": { "$regex": "^(?:-R$|--repo(?:=|$))" } },
+              {
+                "$some": {
+                  "$regex": "(?:^|=)(?:[a-zA-Z][a-zA-Z0-9+.-]*://|git@|[^/]+\\.[^/]+/)"
+                }
+              }
+            ]
+          }
+        },
+        "action": "deny",
+        "reason": "Pass only OWNER/REPO to -R/--repo; gh must target the default host (github.com)"
       },
       {
         "toolName": "exec_command",
         "input": {
           "command": "gh",
-          "args": { "$count": { "of": { "$regex": "(--method|^-[a-zA-Z]*X)" }, "max": 1 } }
+          "args": { "$some": { "$regex": "^[a-zA-Z][a-zA-Z0-9+.-]*://" } }
+        },
+        "action": "deny",
+        "reason": "Pass a number, branch, or OWNER/REPO instead of a URL; gh must target the default host (github.com)"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "gh",
+          "args": ["repo", "view", { "$regex": "^[^/]+/[^/]+/" }]
+        },
+        "action": "deny",
+        "reason": "Pass only OWNER/REPO to gh repo view; gh must target the default host (github.com)"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "gh",
+          "args": { "$count": { "of": { "$regex": "^--method(?:=|$)|^-X$" }, "max": 1 } }
         },
         "action": "deny",
         "reason": "--method/-X must appear at most once"
@@ -115,6 +135,31 @@
         "input": { "command": "gh", "args": ["api", { "$not": { "$regex": "^--(method|help)" } }] },
         "action": "deny",
         "reason": "--method must be specified right after 'api'"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "gh",
+          "args": ["api", "--method", "GET", { "$regex": "(\\.\\.|%2[eE])" }]
+        },
+        "action": "deny",
+        "reason": "Omit '..' from the gh api endpoint; it can resolve to another API path"
+      },
+      {
+        "toolName": "exec_command",
+        "input": {
+          "command": "gh",
+          "args": {
+            "$or": [
+              ["repo", { "$regex": "^view$" }],
+              ["pr", { "$regex": "^(list|view|diff|checks)$" }],
+              ["issue", { "$regex": "^(list|view)$" }],
+              ["run", { "$regex": "^(list|view|watch|download)$" }],
+              ["search"]
+            ]
+          }
+        },
+        "action": "allow"
       },
       {
         "toolName": "exec_command",
@@ -1170,6 +1215,266 @@
           "input": { "command": "gh", "args": ["run", "rerun", "123"] }
         },
         "expectedAction": "model_review:ask"
+      },
+      {
+        "desc": "Deny gh repo view with a host in the positional repository",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["repo", "view", "github.example.com/owner/repo"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Allow gh repo view with owner/repo",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "gh", "args": ["repo", "view", "owner/repo"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Deny gh api with attached -X value",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["api", "--method", "GET", "repos/owner/repo/issues/1", "-XDELETE"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with -R host/owner/repo",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "-R", "github.example.com/owner/repo"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with --repo=host/owner/repo",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "--repo=github.example.com/owner/repo"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with --repo host/owner/repo",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "--repo", "github.example.com/owner/repo"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with -Rhost/owner/repo",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "-Rgithub.example.com/owner/repo"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Allow gh pr view with -R owner/repo",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": { "command": "gh", "args": ["pr", "view", "-R", "owner/repo"] }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Deny gh pr view with -R host/owner",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "-R", "github.example.com/owner"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Allow gh search with -R owner/repo and a 3-segment query",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["search", "-R", "owner/repo", "a/b/c"]
+          }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Deny gh pr view with --repo=URL",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "pr",
+              "view",
+              "--repo=https://github.example.com/owner/repo"
+            ]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with -R git@ URL",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "-R", "git@github.example.com:owner/repo"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with --repo=git@ URL",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "pr",
+              "view",
+              "--repo=git@github.example.com:owner/repo"
+            ]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Allow gh pr view with --repo=owner/repo",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "--repo=owner/repo"]
+          }
+        },
+        "expectedAction": "allow"
+      },
+      {
+        "desc": "Deny gh pr view with combined short options",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": ["pr", "view", "-wR", "owner/repo"]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with a URL on another host",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "pr",
+              "view",
+              "https://github.example.com/owner/repo/pull/1"
+            ]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh issue view with a URL on another host",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "issue",
+              "view",
+              "https://github.example.com/owner/repo/issues/1"
+            ]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh pr view with an uppercase scheme URL",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "pr",
+              "view",
+              "HTTPS://github.example.com/owner/repo/pull/1"
+            ]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh api GET with a .. path segment",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "api",
+              "--method",
+              "GET",
+              "repos/owner/repo/pulls/123/../../users"
+            ]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh api GET with percent-encoded ..",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "api",
+              "--method",
+              "GET",
+              "repos/owner/repo/pulls/123/%2e%2e/%2e%2e/users"
+            ]
+          }
+        },
+        "expectedAction": "deny"
+      },
+      {
+        "desc": "Deny gh api GET with uppercase percent-encoded ..",
+        "toolUse": {
+          "toolName": "exec_command",
+          "input": {
+            "command": "gh",
+            "args": [
+              "api",
+              "--method",
+              "GET",
+              "repos/owner/repo/pulls/123/%2E%2E/users"
+            ]
+          }
+        },
+        "expectedAction": "deny"
       },
       {
         "desc": "Review install",
