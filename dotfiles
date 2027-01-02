@@ -6,6 +6,8 @@ EFM_LS_VERSION=0.0.57
 # Debian only
 FZF_VERSION=0.74.5
 LUA_LANGUAGE_SERVER_VERSION=3.19.2
+TMUX_VERSION=3.8a
+
 
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -57,13 +59,13 @@ bootstrap_archlinux() {
     base-devel
     man
     fish
-    tmux
     git
     tig
     ripgrep
     fd
     fzf
     jq
+    curl
     xsel
     gnu-netcat
     whois
@@ -80,12 +82,14 @@ bootstrap_archlinux() {
     echo "run: install ${missing_packages[*]}"
     sudo pacman --noconfirm -Sy "${missing_packages[@]}"
   fi
+
+  setup_tmux_on_linux
 }
+
 
 bootstrap_debian() {
   local packages=(
     fish
-    tmux
     git
     tig
     make
@@ -111,9 +115,34 @@ bootstrap_debian() {
     sudo apt install -y "${missing_packages[@]}"
   fi
 
+  setup_tmux_on_linux
   setup_fzf_on_linux
   setup_lua_language_server_on_linux
   setup_fd_link_on_debian
+}
+
+setup_tmux_on_linux() {
+  local machine
+  case "$(uname -m)" in
+    x86_64) machine=x86_64 ;;
+    aarch64|arm64) machine=arm64 ;;
+    *)
+      echo "error: Unsupported architecture for tmux: $(uname -m)"
+      return 1
+      ;;
+  esac
+
+  local tmux_path=~/tools/bin/tmux
+  if test -x "$tmux_path" && "$tmux_path" -V | grep -q "$TMUX_VERSION"; then
+    echo "skip: tmux $TMUX_VERSION is installed."
+    return
+  fi
+
+  echo "run: install tmux $TMUX_VERSION"
+  mkdir -p "$(dirname "$tmux_path")"
+  curl --show-error --fail -L \
+    "https://github.com/tmux/tmux-builds/releases/download/v${TMUX_VERSION}/tmux-${TMUX_VERSION}-linux-${machine}.tar.gz" \
+    | tar -C "$(dirname "$tmux_path")" -xzf -
 }
 
 setup_fzf_on_linux() {
